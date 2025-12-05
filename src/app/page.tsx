@@ -1,65 +1,86 @@
-import Image from "next/image";
+import Link from 'next/link';
+import { supabase } from '@/lib/supabase';
+import type { Database } from '@/lib/database.types';
 
-export default function Home() {
+type Service = Database['public']['Tables']['services']['Row'];
+
+export default async function Home() {
+  const { data: services, error } = (await supabase
+    .from('services')
+    .select('*')
+    .eq('is_active', true)
+    .order('name')) as { data: Service[] | null; error: any };
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-red-600">Error loading sessions: {error.message}</div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="min-h-screen bg-gray-50">
+      {/* Header Section */}
+      <div className="bg-white border-b border-gray-200">
+        <div className="max-w-6xl mx-auto px-6 py-16 text-center">
+          <h1 className="text-5xl font-bold text-gray-900 mb-4">Digital Studio Sessions</h1>
+          <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+            Book a 1-on-1 session to level up your product, website, or UX strategy.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </div>
+
+      {/* Services Section */}
+      <div className="max-w-6xl mx-auto px-6 py-16">
+        <div className="mb-10">
+          <h2 className="text-3xl font-bold text-gray-900 mb-3">Available Sessions</h2>
+          <p className="text-gray-600">Choose the session that fits your needs</p>
         </div>
-      </main>
+
+        {services?.length === 0 ? (
+          <div className="text-center text-gray-500 py-12 bg-white rounded-xl border border-gray-200">
+            No sessions available at the moment.
+          </div>
+        ) : (
+          <div className="grid md:grid-cols-2 gap-6">
+            {services?.map((service) => (
+              <div
+                key={service.id}
+                className="bg-white rounded-xl border border-gray-200 p-8 flex flex-col transition-all duration-200 hover:shadow-xl hover:-translate-y-1 hover:border-purple-200"
+              >
+                <div className="flex items-start justify-between mb-3">
+                  <h3 className="text-2xl font-bold text-gray-900">
+                    {service.name}
+                  </h3>
+                  {service.price_text && (
+                    <span className="text-2xl font-bold text-purple-600 ml-4">
+                      {service.price_text}
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-gray-600 mb-6 flex-grow leading-relaxed">
+                  {service.description}
+                </p>
+
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-gray-500 bg-gray-100 px-3 py-1.5 rounded-full">
+                    {service.duration_minutes} minutes
+                  </span>
+
+                  <Link
+                    href={`/book/${service.id}`}
+                    className="px-6 py-2.5 bg-purple-600 text-white font-semibold rounded-lg hover:bg-purple-700 transition-colors"
+                  >
+                    Book Session
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
